@@ -1,0 +1,616 @@
+﻿<!DOCTYPE html>
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8" />
+    <title></title>
+</head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>PharmaChain - Inventory Dashboard</title>
+  <style>
+    :root {
+      --sidebar: #171226;
+      --sidebar-active: #2c2346;
+      --purple: #6d4aff;
+      --purple-dark: #5635e6;
+      --bg: #f6f5fb;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .shell { display: flex; min-height: 100dvh; }
+
+    .sidebar {
+      width: 220px; background: var(--sidebar); color: #fff; padding: 14px 10px;
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 14px; font-weight: 700; font-size: 15px; }
+    .brand-dot { width: 22px; height: 22px; border-radius: 999px; border: 2px solid #c4b5fd; display: grid; place-items: center; font-size: 13px; }
+    .nav-btn {
+      width: 100%; border: 0; background: transparent; color: #d1d5db; text-align: left;
+      padding: 10px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+    }
+    .nav-btn.active, .nav-btn:hover { background: var(--sidebar-active); color: #fff; }
+
+    .main { flex: 1; padding: 20px 24px; overflow-x: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .topbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .sheets { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .sheet-pill {
+      display: inline-flex; align-items: center; border: 1px solid var(--border);
+      background: #fff; border-radius: 8px; overflow: hidden;
+    }
+    .sheet-pill.active { border-color: #c4b5fd; background: #f5f3ff; }
+    .sheet-tab {
+      border: 0; background: transparent; color: var(--text);
+      padding: 7px 10px 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .sheet-edit-btn {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 7px 9px 7px 4px; font-size: 12px; cursor: pointer;
+    }
+    .sheet-edit-btn:hover { color: var(--purple-dark); }
+    .new-sheet-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    .dropdown { position: relative; display: inline-block; }
+    .dropdown-menu {
+      position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12); padding: 6px; z-index: 40;
+      display: none; flex-direction: column; gap: 2px;
+    }
+    .dropdown-menu.show { display: flex; }
+    .dropdown-item {
+      border: 0; background: transparent; text-align: left; padding: 9px 10px;
+      border-radius: 7px; font-size: 13px; color: var(--text); cursor: pointer; font-weight: 500;
+    }
+    .dropdown-item:hover { background: #f3f0ff; color: var(--purple-dark); }
+    .dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .search-box { position: relative; flex: 1; min-width: 220px; max-width: 360px; }
+    .search { width: 100%; padding: 9px 30px 9px 34px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; display: none;
+    }
+    .search-dropdown {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px; overflow-y: auto;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14); z-index: 45; display: none;
+    }
+    .search-dropdown.show { display: block; }
+    .search-option {
+      padding: 9px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .search-option:last-child { border-bottom: 0; }
+    .search-option:hover { background: #f3f0ff; }
+    .search-option-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+    .search-option-sub { font-size: 11px; color: var(--muted); }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .btn-primary:hover { background: var(--purple-dark); }
+    .btn-cam { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .kbd { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35); }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px; }
+    th { text-align: left; color: var(--muted); font-weight: 600; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    td { padding: 13px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .sort-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #111827; color: #fde68a; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #eef2ff; color: #4338ca; }
+
+    .mobile-bar { display: none; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: none; place-items: center; padding: 12px; z-index: 50; overflow-y: auto; }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: 100%; max-width: 470px; background: #fff; border-radius: 14px; padding: 16px; border: 1px solid var(--border); margin: auto; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .field { position: relative; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+    .preview { width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; margin-top: 10px; display: none; }
+    .status { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .hidden { display: none; }
+
+    @media (max-width: 768px) {
+      .shell { flex-direction: column; padding-bottom: 68px; }
+      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 8px 10px; align-items: center; }
+      .brand { padding: 4px 8px; font-size: 14px; }
+      .nav-btn { width: auto; white-space: nowrap; padding: 7px 10px; font-size: 12px; }
+      .main { padding: 12px; }
+      .panel { padding: 12px; }
+      .topbar h1 { font-size: 18px; }
+      .desktop-only { display: none !important; }
+      .mobile-bar {
+        position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+        border-top: 1px solid var(--border); padding: 8px 12px;
+        display: flex; gap: 8px; z-index: 45; box-shadow: 0 -4px 16px rgba(15,23,42,0.08);
+      }
+      .mobile-bar .btn { flex: 1; justify-content: center; padding: 11px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-dot">+</span> PharmaChain</div>
+      <button type="button" class="nav-btn active" onclick="setNav('inventory', this)">Inventory</button>
+      <button type="button" class="nav-btn" onclick="setNav('vendor', this)">Vendor Scale</button>
+      <button type="button" class="nav-btn" onclick="openCameraModal()">Chatbot</button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <h1 id="pageTitle">Inventory Dashboard</h1>
+        <div class="btn-group desktop-only">
+          <button type="button" class="btn btn-cam" onclick="openCameraModal()">Camera Scan</button>
+          <button type="button" class="btn btn-primary" onclick="openAddModal()">+ Add Item <span class="kbd">Alt+N</span></button>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="sheets" id="sheetsBar"></div>
+
+        <div class="toolbar">
+          <div class="search-box" id="searchContainer">
+            <span class="search-icon">🔍</span>
+            <input id="searchInput" class="search" autocomplete="off" placeholder="Search all columns..." onfocus="handleSearchInput()" oninput="handleSearchInput()" />
+            <button type="button" id="searchClearBtn" class="search-clear" onclick="clearSearch()">✕</button>
+            <div id="searchDropdown" class="search-dropdown"></div>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" class="btn" onclick="document.getElementById('excelInput').click()">↑ Import Excel</button>
+            <button type="button" class="btn" onclick="exportCSV()">↓ Export CSV</button>
+            <button type="button" class="btn btn-primary" onclick="openAddModal()">+ Add Item <span class="kbd">Alt+N</span></button>
+          </div>
+          <input id="excelInput" type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="importCSV(event)" />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr No</th>
+                <th>Short Key</th>
+                <th>Item Name / Description</th>
+                <th>Vendor Name</th>
+                <th>Required Quantity</th>
+                <th>Urgency</th>
+                <th>Remarks</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="mobile-bar">
+    <button type="button" class="btn btn-cam" onclick="openCameraModal()">Camera Scan</button>
+    <button type="button" class="btn btn-primary" onclick="openAddModal()">+ Add Item</button>
+  </div>
+
+  <div id="itemModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b id="modalTitle">Add Item (Short Key)</b>
+        <span id="modalSortKey" class="sort-key">MED-0000-000</span>
+      </div>
+
+      <div class="grid" style="margin-top:12px;">
+        <div class="field" style="grid-column:span 2;">
+          <label>Gemini API Key (optional)</label>
+          <input id="apiKey" type="password" placeholder="AIza..." onchange="localStorage.setItem('pc_gemini_key', this.value.trim())" />
+        </div>
+        <div class="btn-group" style="grid-column:span 2;">
+          <button class="btn btn-cam" type="button" style="flex:1;justify-content:center;" onclick="document.getElementById('camFile').click()">Open Camera</button>
+          <button class="btn" type="button" style="flex:1;justify-content:center;" onclick="document.getElementById('galFile').click()">Gallery</button>
+        </div>
+        <input id="camFile" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanPhoto(event)" />
+        <input id="galFile" type="file" accept="image/*" class="hidden" onchange="scanPhoto(event)" />
+      </div>
+
+      <img id="camPreview" class="preview" alt="Scan preview" />
+      <div id="scanStatus" class="status">Camera se item dikhayein; vendor na ho to bhi save ho jayega.</div>
+
+      <form onsubmit="saveItem(event)" class="grid">
+        <div class="field" style="grid-column:span 2;" id="modalNameContainer">
+          <label>Item Name / Description</label>
+          <input id="fName" required autocomplete="off" oninput="onModalNameInput()" onfocus="onModalNameInput()" placeholder="e.g. 2BLINK EYE DROPS 15ML" />
+          <div id="modalNameDropdown" class="search-dropdown"></div>
+        </div>
+        <div class="field">
+          <label>Short Key</label>
+          <div style="display:flex; gap:5px;">
+            <input id="fShortKey" style="font-family:monospace; font-weight:700;" />
+            <button type="button" class="btn" style="padding:8px 10px;" onclick="syncKey()">↻</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Vendor Name (Optional)</label>
+          <input id="fVendor" placeholder="N/A" />
+        </div>
+        <div class="field">
+          <label>Required Quantity</label>
+          <input id="fQty" type="number" min="0" value="1" />
+        </div>
+        <div class="field">
+          <label>Rate</label>
+          <input id="fRate" type="number" step="any" value="0" />
+        </div>
+        <div class="field">
+          <label>Expiry</label>
+          <input id="fExpiry" oninput="syncKey()" placeholder="08/27" />
+        </div>
+        <div class="field">
+          <label>Urgency</label>
+          <select id="fUrgency">
+            <option>Normal</option>
+            <option>High</option>
+            <option>Critical</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column:span 2;">
+          <label>Remarks</label>
+          <input id="fRemarks" placeholder="Auto-Demand" />
+        </div>
+        <div class="btn-group" style="grid-column:span 2; justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save to Sheet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = "pharmachain_fixed_v6";
+    const defaultData = {
+      activeSheet: "Sheet 1",
+      sheets: {
+        "Sheet 1": [
+          { sortKey: "HIM-0000-101", name: '"HIMALAYA MOISTURIZING ALOE VERA FACE WASH 100,L"', vendor: "Riaz Cosmteics Burhani Center", qty: "", rate: 0, expiry: "N/A", urgency: "Normal", remarks: "" },
+          { sortKey: "REM-0000-102", name: '"REMINGTON SHINE THERAPY WIDE PLATE HAIR STRAIGHTENER, S8550"', vendor: "Mj Not In Use Traderss Bin Bakar", qty: "", rate: 0, expiry: "N/A", urgency: "Normal", remarks: "" },
+          { sortKey: "BLI-0000-103", name: "2BLINK EYE DROPS 15ML", vendor: "Noorani Medicose", qty: "", rate: 0, expiry: "N/A", urgency: "Normal", remarks: "" },
+          { sortKey: "SUM-0000-104", name: "2SUM 1GM INJECTION VAIL", vendor: "Ali Agencies", qty: "", rate: 0, expiry: "N/A", urgency: "Normal", remarks: "" },
+          { sortKey: "SUM-0000-105", name: "2SUM 2GM INJECTION VAIL", vendor: "Ali Agencies", qty: "", rate: 0, expiry: "N/A", urgency: "Normal", remarks: "" }
+        ]
+      }
+    };
+
+    let state = JSON.parse(localStorage.getItem(DB_KEY) || "null") || defaultData;
+    document.getElementById("apiKey").value = localStorage.getItem("pc_gemini_key") || "";
+
+    function persist() { localStorage.setItem(DB_KEY, JSON.stringify(state)); }
+    function escAttr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+
+    function makeSortKey(name, expiry) {
+      const prefix = ((name || "MED").replace(/[^a-zA-Z]/g, "").toUpperCase() + "XXX").slice(0, 3);
+      const digits = (expiry || "").replace(/[^0-9]/g, "");
+      const exp = digits.length >= 4 ? digits.slice(-4) : "0000";
+      const rnd = Math.floor(100 + Math.random() * 900);
+      return `${prefix}-${exp}-${rnd}`;
+    }
+
+    function syncKey() {
+      const key = makeSortKey(document.getElementById("fName").value, document.getElementById("fExpiry").value);
+      document.getElementById("modalSortKey").textContent = key;
+      document.getElementById("fShortKey").value = key;
+    }
+
+    function renderSheets() {
+      const bar = document.getElementById("sheetsBar");
+      const names = Object.keys(state.sheets);
+      const tabsHtml = names.map((n) => `
+        <div class="sheet-pill ${n === state.activeSheet ? "active" : ""}">
+          <button type="button" class="sheet-tab" data-sheet="${escAttr(n)}" onclick="selectSheet(this.dataset.sheet)" ondblclick="renameSheetByName(this.dataset.sheet)">${escAttr(n)}</button>
+          <button type="button" class="sheet-edit-btn" data-sheet="${escAttr(n)}" onclick="renameSheetByName(this.dataset.sheet)">✎</button>
+        </div>
+      `).join("");
+
+      const dropdownHtml = `
+        <div class="dropdown" id="newSheetDropdown">
+          <button type="button" class="new-sheet-btn" onclick="toggleSheetMenu(event)">+ New Sheet ▾</button>
+          <div class="dropdown-menu" id="sheetMenu">
+            <button type="button" class="dropdown-item" onclick="createNewSheet()">Create Blank Sheet</button>
+            <button type="button" class="dropdown-item" onclick="createCustomSheet()">Custom Sheet Name...</button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item" data-sheet="${escAttr(state.activeSheet)}" onclick="renameSheetByName(this.dataset.sheet)">Rename (${escAttr(state.activeSheet)})</button>
+            ${names.length > 1 ? '<button type="button" class="dropdown-item" style="color:#b91c1c;" onclick="deleteCurrentSheet()">Delete Current Sheet</button>' : ""}
+          </div>
+        </div>
+      `;
+      bar.innerHTML = tabsHtml + dropdownHtml;
+    }
+
+    function toggleSheetMenu(e) {
+      e.stopPropagation();
+      document.getElementById("sheetMenu").classList.toggle("show");
+    }
+
+    document.addEventListener("click", (e) => {
+      const menu = document.getElementById("sheetMenu");
+      if (menu) menu.classList.remove("show");
+      const searchBox = document.getElementById("searchContainer");
+      if (searchBox && !searchBox.contains(e.target)) document.getElementById("searchDropdown").classList.remove("show");
+      const modalNameBox = document.getElementById("modalNameContainer");
+      if (modalNameBox && !modalNameBox.contains(e.target)) document.getElementById("modalNameDropdown").classList.remove("show");
+    });
+
+    function createNewSheet() {
+      let n = Object.keys(state.sheets).length + 1;
+      let name = `Sheet ${n}`;
+      while (state.sheets[name]) name = `Sheet ${++n}`;
+      state.sheets[name] = [];
+      state.activeSheet = name;
+      persist(); renderSheets(); renderTable();
+    }
+
+    function createCustomSheet() {
+      const name = prompt("New sheet ka naam likhein:");
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (!state.sheets[clean]) state.sheets[clean] = [];
+      state.activeSheet = clean;
+      persist(); renderSheets(); renderTable();
+    }
+
+    function renameSheetByName(oldName) {
+      const next = prompt("Sheet ka naya naam likhein:", oldName);
+      if (!next || !next.trim() || next.trim() === oldName) return;
+      const clean = next.trim();
+      if (state.sheets[clean]) return alert("Is naam ki sheet pehle se mojood hai.");
+      const rebuilt = {};
+      for (const k of Object.keys(state.sheets)) rebuilt[k === oldName ? clean : k] = state.sheets[k];
+      state.sheets = rebuilt;
+      if (state.activeSheet === oldName) state.activeSheet = clean;
+      persist(); renderSheets(); renderTable();
+    }
+
+    function deleteCurrentSheet() {
+      const names = Object.keys(state.sheets);
+      if (names.length <= 1) return;
+      delete state.sheets[state.activeSheet];
+      state.activeSheet = Object.keys(state.sheets)[0];
+      persist(); renderSheets(); renderTable();
+    }
+
+    function selectSheet(name) { state.activeSheet = name; persist(); renderSheets(); renderTable(); }
+
+    function handleSearchInput() {
+      const input = document.getElementById("searchInput");
+      const q = input.value.trim().toLowerCase();
+      document.getElementById("searchClearBtn").style.display = q ? "block" : "none";
+      renderTable();
+
+      const dd = document.getElementById("searchDropdown");
+      const rows = state.sheets[state.activeSheet] || [];
+      const matches = q
+        ? rows.filter((r) => [r.sortKey, r.name, r.vendor, r.rate, r.expiry, r.remarks].some((v) => String(v || "").toLowerCase().includes(q)))
+        : rows.slice(0, 8);
+
+      dd.innerHTML = matches.length
+        ? matches.slice(0, 10).map((item) => `
+            <div class="search-option" data-name="${escAttr(item.name)}" onclick="selectSearchItem(this.dataset.name)">
+              <div class="search-option-top"><span>${escAttr(item.name)}</span><span class="sort-key">${escAttr(item.sortKey)}</span></div>
+              <div class="search-option-sub">Vendor: ${escAttr(item.vendor || "N/A")} • Rate: ${item.rate ?? 0} • Exp: ${escAttr(item.expiry || "N/A")}</div>
+            </div>
+          `).join("")
+        : '<div class="search-option"><span class="search-option-sub">No matching item</span></div>';
+      dd.classList.add("show");
+    }
+
+    function selectSearchItem(name) {
+      document.getElementById("searchInput").value = name;
+      document.getElementById("searchClearBtn").style.display = "block";
+      document.getElementById("searchDropdown").classList.remove("show");
+      renderTable();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchClearBtn").style.display = "none";
+      document.getElementById("searchDropdown").classList.remove("show");
+      renderTable();
+    }
+
+    function onModalNameInput() {
+      syncKey();
+      const q = document.getElementById("fName").value.trim().toLowerCase();
+      const dd = document.getElementById("modalNameDropdown");
+      const all = Object.values(state.sheets).flat();
+      const matches = q ? all.filter((r) => [r.name, r.sortKey, r.vendor].some((v) => String(v || "").toLowerCase().includes(q))) : all.slice(0, 6);
+      if (!matches.length) return dd.classList.remove("show");
+      dd.innerHTML = matches.slice(0, 8).map((item, idx) => `
+        <div class="search-option" onclick="pickModalItem(${idx})">
+          <div class="search-option-top"><span>${escAttr(item.name)}</span><span class="sort-key">${escAttr(item.sortKey)}</span></div>
+          <div class="search-option-sub">Vendor: ${escAttr(item.vendor || "N/A")} • Rate: ${item.rate ?? 0}</div>
+        </div>
+      `).join("");
+      dd._matches = matches.slice(0, 8);
+      dd.classList.add("show");
+    }
+
+    function pickModalItem(idx) {
+      const item = document.getElementById("modalNameDropdown")._matches?.[idx];
+      if (!item) return;
+      document.getElementById("fName").value = item.name;
+      document.getElementById("fVendor").value = item.vendor || "N/A";
+      document.getElementById("fRate").value = item.rate ?? 0;
+      document.getElementById("fExpiry").value = item.expiry !== "N/A" ? item.expiry : "";
+      syncKey();
+      document.getElementById("modalNameDropdown").classList.remove("show");
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rows = state.sheets[state.activeSheet] || [];
+      const filtered = rows.filter((r) =>
+        [r.sortKey, r.name, r.vendor, r.qty, r.rate, r.expiry, r.urgency, r.remarks].some((v) => String(v || "").toLowerCase().includes(q))
+      );
+
+      document.getElementById("tableBody").innerHTML = filtered.map((r, i) => {
+        const extra = [r.rate ? `Rate: ${r.rate}` : "", r.expiry && r.expiry !== "N/A" ? `Exp: ${r.expiry}` : "", r.remarks || ""].filter(Boolean).join(" • ");
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td><span class="sort-key">${escAttr(r.sortKey)}</span></td>
+            <td>${escAttr(r.name)}</td>
+            <td>${escAttr(r.vendor || "N/A")}</td>
+            <td>${escAttr(r.qty ?? "")}</td>
+            <td><span class="badge">${escAttr(r.urgency || "Normal")}</span></td>
+            <td>${escAttr(extra)}</td>
+            <td><button type="button" class="btn" onclick="deleteRow(${i})">Delete</button></td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="8" style="color:#6b7280;text-align:center;">No items in ${escAttr(state.activeSheet)}</td></tr>`;
+    }
+
+    function deleteRow(idx) { state.sheets[state.activeSheet].splice(idx, 1); persist(); renderTable(); }
+
+    function openAddModal() {
+      document.getElementById("fName").value = "";
+      document.getElementById("fVendor").value = "N/A";
+      document.getElementById("fQty").value = "1";
+      document.getElementById("fRate").value = "0";
+      document.getElementById("fExpiry").value = "";
+      document.getElementById("fUrgency").value = "Normal";
+      document.getElementById("fRemarks").value = "";
+      syncKey();
+      document.getElementById("itemModal").classList.add("open");
+      setTimeout(() => document.getElementById("fName").focus(), 60);
+    }
+
+    function openCameraModal() { openAddModal(); document.getElementById("camFile").click(); }
+    function closeModal() { document.getElementById("itemModal").classList.remove("open"); document.getElementById("modalNameDropdown").classList.remove("show"); }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.altKey && e.key.toLowerCase() === "n") || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        openAddModal();
+      } else if (e.key === "Escape") {
+        closeModal();
+        document.getElementById("searchDropdown").classList.remove("show");
+      }
+    });
+
+    function saveItem(e) {
+      e.preventDefault();
+      const name = document.getElementById("fName").value.trim();
+      const vendor = document.getElementById("fVendor").value.trim() || "N/A";
+      const qty = document.getElementById("fQty").value;
+      const rate = Number(document.getElementById("fRate").value) || 0;
+      const expiry = document.getElementById("fExpiry").value.trim() || "N/A";
+      const urgency = document.getElementById("fUrgency").value;
+      const remarks = document.getElementById("fRemarks").value.trim();
+      const sortKey = document.getElementById("fShortKey").value.trim().toUpperCase() || makeSortKey(name, expiry);
+
+      state.sheets[state.activeSheet].unshift({ sortKey, name, vendor, qty, rate, expiry, urgency, remarks });
+      persist(); closeModal(); renderTable();
+    }
+
+    async function scanPhoto(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const img = document.getElementById("camPreview");
+        img.src = reader.result;
+        img.style.display = "block";
+        const key = document.getElementById("apiKey").value.trim();
+        const status = document.getElementById("scanStatus");
+        if (!key) return (status.textContent = "Photo load ho gayi. API key nahi hai, Save dabayein.");
+        status.textContent = "Scanning...";
+        try {
+          const base64 = reader.result.split(",")[1];
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [
+              { text: 'Return ONLY JSON: {"itemName":"","rate":0,"expiryDate":"N/A","vendor":null}.' },
+              { inlineData: { mimeType: "image/jpeg", data: base64 } }
+            ]}] })
+          });
+          const data = await res.json();
+          const parsed = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/```json|```/g, "").trim());
+          document.getElementById("fName").value = parsed.itemName || "";
+          document.getElementById("fRate").value = Number(parsed.rate) || 0;
+          document.getElementById("fExpiry").value = parsed.expiryDate || "N/A";
+          document.getElementById("fVendor").value = parsed.vendor || "N/A";
+          syncKey();
+          status.textContent = "Scan complete. Save dabayein.";
+        } catch {
+          status.textContent = "Scan fail hua.";
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function exportCSV() {
+      const rows = state.sheets[state.activeSheet] || [];
+      const header = ["Short Key", "Item Name", "Vendor Name", "Required Quantity", "Rate", "Expiry", "Urgency", "Remarks"];
+      const lines = [header.join(",")].concat(
+        rows.map((r) => [r.sortKey, r.name, r.vendor, r.qty, r.rate, r.expiry, r.urgency, r.remarks].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = `${state.activeSheet.replace(/\s+/g, "_")}.csv`;
+      a.click();
+    }
+
+    function importCSV(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = reader.result.split(/\r?\n/).slice(1).filter(Boolean);
+        for (const line of lines) {
+          const cols = line.split(",").map((c) => c.replace(/^"|"$/g, "").trim());
+          const name = cols[1] || cols[0] || "Imported Item";
+          state.sheets[state.activeSheet].push({
+            sortKey: cols[0] || makeSortKey(name, cols[5]),
+            name, vendor: cols[2] || "N/A", qty: cols[3] || "", rate: Number(cols[4]) || 0, expiry: cols[5] || "N/A", urgency: cols[6] || "Normal", remarks: cols[7] || ""
+          });
+        }
+        persist(); renderTable();
+      };
+      reader.readAsText(file);
+    }
+
+    function setNav(key, btn) {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("pageTitle").textContent = key === "vendor" ? "Vendor Scale" : "Inventory Dashboard";
+    }
+
+    renderSheets();
+    renderTable();
+  </script>
+</body>
+</html>
+<body>
+
+</body>
+</html>
